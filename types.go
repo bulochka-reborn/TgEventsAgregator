@@ -51,11 +51,9 @@ type PostData struct {
 }
 
 type ChannelData struct {
-	Id               int    `redis:"id"`
-	Name             string `redis:"name"`
-	Link             string `redis:"link"`
-	PotentialViewers int    `redis:"potential_viewers"`
-	Is_primary       bool   `redis:"is_primary"`
+	Id   int    `redis:"id"`
+	Name string `redis:"name"`
+	Link string `redis:"link"`
 }
 
 type AppHandler struct {

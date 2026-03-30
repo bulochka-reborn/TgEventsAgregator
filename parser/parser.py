@@ -1,6 +1,6 @@
 import datetime
 import re
-from typing import Union
+from typing import Union, Any
 import logging
 
 import telethon
@@ -24,7 +24,7 @@ class MessageForDatabase:
 
 
 class ChannelForDatabase:
-    def __init__(self, id: int, name: str, link: str):
+    def __init__(self, id: int=0, name: str="", link: str=""):
         self.id = id
         self.name = name
         self.link = link
@@ -88,7 +88,8 @@ class Parser:
         return links
 
 
-    async def investigate(self, link: Union[str, int], last_messages: int=1000, check_links=True) -> Union[tuple[list[MessageForDatabase], Union[ChannelForDatabase, None], list[str]], tuple[list[MessageForDatabase], Union[ChannelForDatabase, None]]]:
+    async def investigate(self, link: Union[str, int], last_messages: int=1000, check_links=True) -> tuple[list[Any],
+    list[Any]] | tuple[list[Any], None] | tuple[list[Any], ChannelForDatabase]: # как хорошо что в pycharm есть кнопка, которая делает это за меня
         messages_with_event = []
         if check_links:
             links = []
@@ -104,30 +105,28 @@ class Parser:
             if message_for_database is not None:
                 messages_with_event.append(message_for_database)
 
-        if message is None: # нет ни одного сообщения - ну и нахуй он нужен такой лол
+        if message is None:  # нет ни одного сообщения - ну и нахуй он нужен такой лол
             if check_links:
-                return [], None, []
+                return [], []
             else:
                 return [], None
 
-        if message.chat.username:
-            chat_username = message.chat.username.replace("@", "t.me/")
-        else:
-            chat_username = message.chat.usernames[0].username.replace("@", "t.me/")
-        channel = ChannelForDatabase(message.chat.id, message.chat.title, chat_username)
+        if not check_links:
+            if message.chat.username:
+                chat_username = message.chat.username.replace("@", "t.me/")
+            else:
+                chat_username = message.chat.usernames[0].username.replace("@", "t.me/")
 
-        if channel.id in self.subscribed:
-            await self.client(telethon.tl.functions.channels.JoinChannelRequest(link))
+            channel = ChannelForDatabase(message.chat.id, message.chat.title, chat_username)
 
-        if check_links:
-            return messages_with_event, channel, links
-        else:
             return messages_with_event, channel
+
+        return messages_with_event, links
 
 
     async def grabChannelIdAndTitle(self, link: Union[str, int]) -> tuple[Union[int, None], Union[str, None]]:
         try:
-            entity = await self.client.get_entity(link) # и мне не стыдно
+            entity = await self.client.get_entity(link)
             id = entity.id
             title = entity.title
         except Exception as e:

@@ -243,12 +243,24 @@ func (ch *DataManager) ChangePassword(userUuid string, password string, previous
 	return numRows > 0, nil
 }
 
-func (ch *DataManager) ChangeEmail(userUuid string, email string) error {
-	_, err := ch.dbConn.Exec("UPDATE users SET email = $1 WHERE id = $2", email, userUuid)
+func (ch *DataManager) ChangeEmail(userUuid string, email string) (bool, error) {
+	var result bool
+
+	err := ch.dbConn.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)", email).Scan(&result)
+
+	if err != nil {
+		logger.Error("Failed QueryRow in ChangeEmail: ", err)
+	}
+
+	if result {
+		return false, nil
+	}
+
+	_, err = ch.dbConn.Exec("UPDATE users SET email = $1 WHERE id = $2 ON CONFLICT (id) DO NOTHING", email, userUuid)
 
 	if err != nil {
 		logger.Error("Failed Exec in ChangeEmailByCookie", err)
-		return err
+		return false, err
 	}
 
 	// обновляем кэщ
@@ -270,39 +282,44 @@ func (ch *DataManager) ChangeEmail(userUuid string, email string) error {
 		ch.redConn.HSet(ch.ctx, prefixedUuid, "Email", email)
 		ch.redConn.Expire(ch.ctx, prefixedUuid, ch.ttlUserDataRed)
 	}
-	return nil
+	return true, nil
 }
 
-func (ch *DataManager) ChangeTgChannel(channelId int, newChannelName string, userUuid string) error {
-	newChannelName = strings.Replace(newChannelName, "@", "t.me/", -1)
+func (ch *DataManager) ChangeOrAddTgChannel(prevChannelId int, newChannelLink string, userUuid string) (bool, error) {
+	newChannelLink = strings.Replace(newChannelLink, "@", "t.me/", -1)
 
 	tx, err := ch.dbConn.Begin()
 
 	if err != nil {
-		return err
+		return false, err
 	}
-	_, err = tx.Exec("UPDATE channels SET potential_viewers = potential_viewers - 1 WHERE EXISTS (SELECT 1 FROM related_channels WHERE link_to_id = id AND link_from_id = $1)", channelId)
 
-	if err != nil {
-		tx.Rollback()
-		logger.Error("Failed Exec(update) in ChangeTgChannel: ", err)
-		return err
+	if prevChannelId != 0 {
+		_, err = tx.Exec("UPDATE channels SET potential_viewers = potential_viewers - 1 WHERE EXISTS (SELECT 1 FROM related_channels WHERE link_to_id = id AND link_from_id = $1)", prevChannelId)
+		_, err = tx.Exec("UPDATE channels SET users_primary = users_primary -1 WHERE id = $1", prevChannelId)
+
+		if err != nil {
+			tx.Rollback()
+			logger.Error("Failed Exec(update) in ChangeTgChannel: ", err)
+			return false, err
+		}
 	}
 
 	var possibleNewChannelId, newChannelId int
 
-	err = tx.QueryRow("SELECT id FROM channels WHERE link = $1", newChannelName).Scan(&possibleNewChannelId)
+	err = tx.QueryRow("SELECT id FROM channels WHERE link = $1", newChannelLink).Scan(&possibleNewChannelId)
 
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		tx.Rollback()
 		logger.Error("Failed Exec(select) in ChangeTgChannel: ", err)
-		return err
+		return false, err
 	}
 
 	if errors.Is(err, sql.ErrNoRows) {
 		dataToParsers := map[string]interface{}{
-			"channelId":   "",
-			"channelLink": newChannelName,
+			"ChannelId":   "",
+			"channelLink": newChannelLink,
+			"action":      "grabIdAndTitle",
 		}
 
 		msgId, err := ch.redConn.XAdd(ch.ctx, &redis.XAddArgs{Stream: "parsersStream", Values: dataToParsers}).Result()
@@ -310,27 +327,56 @@ func (ch *DataManager) ChangeTgChannel(channelId int, newChannelName string, use
 		if err != nil {
 			tx.Rollback()
 			logger.Error("Failed XAdd in ChangeTgChannel: ", err)
-			return err
+			return false, err
 		}
 
-		newChannelResult, err := ch.redConn.BLPop(ch.ctx, 5*time.Second, msgId).Result()
+		newChannelIdResult, err := ch.redConn.BLPop(ch.ctx, 5*time.Second, msgId).Result()
 
 		if err != nil {
 			tx.Rollback()
-			logger.Error("Failed BLPop in ChangeTgChannel: ", err)
-			return err
+			logger.Error("Failed BLPop(id) in ChangeTgChannel: ", err)
+			return false, err
 		}
 
-		newChannelId, err = strconv.Atoi(newChannelResult[1])
+		newChannelId, err = strconv.Atoi(newChannelIdResult[1])
 
-		tx.Exec("INSERT INTO channels (id, name, link, is_primary) VALUES ($1, $2, $3, $4)", newChannelId, newChannelName, newChannelName, true)
+		if newChannelId == 0 {
+			tx.Rollback()
+			logger.Warn("Non-existent Telegram link was passend to ChangeOrAddTgChannel: ", newChannelLink)
+			return false, nil
+		}
+
+		newChannelNameResult, err := ch.redConn.BLPop(ch.ctx, 5*time.Second, msgId).Result()
+
+		if err != nil {
+			tx.Rollback()
+			logger.Error("Failed BLPop(name) in ChangeTgChannel: ", err)
+			return false, err
+		}
+
+		newChannelName, err := strconv.Atoi(newChannelNameResult[1])
+
+		_, err = tx.Exec("INSERT INTO channels (id, name, link) VALUES ($1, $2, $3)", newChannelId, newChannelName, newChannelLink)
+
+		if err != nil {
+			tx.Rollback()
+			logger.Error("Failed Exec(insert) in ChangeTgChannel: ", err)
+			return false, err
+		}
 
 	} else if err != nil {
 		tx.Rollback()
 		logger.Error("Failed QueryRow(select) in ChangeTgChannel: ", err)
-		return err
+		return false, err
 	} else {
 		newChannelId = possibleNewChannelId
+		_, err = tx.Exec("UPDATE channels SET users_primary = users_primary + 1 WHERE id = $1", newChannelId)
+
+		if err != nil {
+			tx.Rollback()
+			logger.Error("Failed Exec(update) in ChangeTgChannel: ", err)
+			return false, err
+		}
 	}
 
 	_, err = tx.Exec("UPDATE users SET channel_id = $1 WHERE id = $2", newChannelId, userUuid)
@@ -338,45 +384,16 @@ func (ch *DataManager) ChangeTgChannel(channelId int, newChannelName string, use
 	if err != nil {
 		tx.Rollback()
 		logger.Error("Failed Exec(Update) in ChangeTgChannel: ", err)
-		return err
+		return false, err
 	}
 	err = tx.Commit()
 
 	if err != nil {
 		logger.Error("Failed Commit in ChangeTgChannel: ", err)
-		return err
+		return false, err
 	}
 
-	return nil
-}
-
-func (ch *DataManager) SetTgChannel(channelId int, name string, link string) error {
-	tx, err := ch.dbConn.Begin()
-	if err != nil {
-		return err
-	}
-
-	_, err = tx.Exec("INSERT INTO channels (id, name, link, potential_viewers, is_primary) VALUES ($1, $2, $3, 1, false) ON CONFLICT (id) DO NOTHING",
-		channelId, name, link)
-	if err != nil {
-		tx.Rollback()
-		logger.Error("Failed Exec(insert) in SetTgChannel: ", err)
-		return err
-	}
-	_, err = tx.Exec("UPDATE channels SET potential_viewers = potential_viewers + 1 WHERE EXISTS (SELECT 1 FROM related_channels WHERE link_to_id = id AND link_from_id = $1)", channelId)
-	if err != nil {
-		tx.Rollback()
-		logger.Error("Failed Exec(update) in SetTgChannel: ", err)
-		return err
-	}
-
-	err = tx.Commit()
-	if err != nil {
-		logger.Error("Failed Commit in SetTgChannel: ", err)
-		return err
-	}
-
-	return nil
+	return true, nil
 }
 
 func (ch *DataManager) GetFullPostData(postId int) (PostData, error) {
@@ -408,7 +425,7 @@ func (ch *DataManager) GetFullPostData(postId int) (PostData, error) {
 	}
 
 	if err != nil {
-		logger.Error("Failed getting Post from DB", err)
+		logger.Error("Failed QueryRow in GetFullPostData", err)
 		return postData, err
 	}
 
@@ -424,13 +441,13 @@ func (ch *DataManager) GetFullPostData(postId int) (PostData, error) {
 	return postData, nil
 }
 
-func (ch *DataManager) GetChannelData(channelId int) ChannelData {
+func (ch *DataManager) GetChannelData(channelId int) (ChannelData, error) {
 	prefixedId := "cData_" + strconv.Itoa(channelId)
 
 	val, exists := ch.inMemory.Get(prefixedId)
 
 	if exists {
-		return val.(ChannelData)
+		return val.(ChannelData), nil
 	}
 
 	var channelData ChannelData
@@ -444,11 +461,18 @@ func (ch *DataManager) GetChannelData(channelId int) ChannelData {
 
 		ch.redConn.Expire(ch.ctx, prefixedId, ch.ttlChannelDataRed)
 
-		return channelData
+		return channelData, nil
 	}
 
-	err = ch.dbConn.QueryRow("SELECT id, name, link, potential_viewers, is_primary FROM channels WHERE id = $1", channelId).Scan(
-		&channelData.Id, &channelData.Name, &channelData.Link, &channelData.PotentialViewers, &channelData.Is_primary)
+	err = ch.dbConn.QueryRow("SELECT id, name, link, potential_viewers FROM channels WHERE id = $1", channelId).Scan(
+		&channelData.Id, &channelData.Name, &channelData.Link)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return channelData, nil
+	} else if err != nil {
+		logger.Error("Failed QueryRow in GetChannelData: ", err)
+		return channelData, err
+	}
 
 	ch.inMemory.Set(prefixedId, channelData, ch.ttlChannelDataMemory)
 
@@ -460,5 +484,5 @@ func (ch *DataManager) GetChannelData(channelId int) ChannelData {
 		ch.redConn.Expire(ch.ctx, prefixedId, ch.ttlChannelDataRed)
 	}
 
-	return channelData
+	return channelData, nil
 }

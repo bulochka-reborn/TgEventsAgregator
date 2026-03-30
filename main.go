@@ -16,15 +16,22 @@ func main() {
 	const MAX_DB_CONNECTIONS = 20
 
 	const MAX_REDIS_CONNECTIONS = 20
-	const REDIS_TTL = time.Duration(15 * time.Minute)
+	const REDIS_COOKIE_TTL = time.Duration(15 * time.Minute)
+	const REDIS_USER_DATA_TTL = time.Duration(15 * time.Minute)
+	const REDIS_POST_DATA_TTL = time.Duration(15 * time.Minute)
+	const REDIS_CHANNEL_DATA_TTL = time.Duration(15 * time.Minute)
 
-	const CACHE_TTL = time.Duration(1 * time.Minute)
+	const CACHE_COOKIES_TTL = time.Duration(1 * time.Minute)
+	const CACHE_USER_DATA_TTL = time.Duration(1 * time.Minute)
+	const CACHE_POST_DATA_TTL = time.Duration(1 * time.Minute)
+	const CACHE_CHANNEL_DATA_TTL = time.Duration(1 * time.Minute)
 	const CACHE_CLEANUP_INTERVAL = time.Duration(30 * time.Second)
 
 	postgres_pass := os.Getenv("postgres_pass")
 	// соединения postgres
 	dsn := "postgres://postgres:" + postgres_pass + "@localhost:5432/tgagregator"
 	db_conn, err := sql.Open("postgres", dsn)
+
 	if err != nil {
 		panic(err)
 	}
@@ -35,11 +42,17 @@ func main() {
 	red_conn := redis.NewClient(&red_opt)
 
 	dataManager := DataManager{ctx: context.Background(),
-		inMemory:        cache.New(CACHE_TTL, CACHE_CLEANUP_INTERVAL),
-		ttlCookieMemory: CACHE_TTL,
-		redConn:         red_conn,
-		ttlCookieRed:    REDIS_TTL,
-		dbConn:          db_conn}
+		inMemory:             cache.New(CACHE_COOKIES_TTL, CACHE_CLEANUP_INTERVAL),
+		ttlCookieMemory:      CACHE_COOKIES_TTL,
+		ttlUserDataMemory:    CACHE_USER_DATA_TTL,
+		ttlPostDataMemory:    CACHE_POST_DATA_TTL,
+		ttlChannelDataMemory: CACHE_CHANNEL_DATA_TTL,
+		redConn:              red_conn,
+		ttlCookieRed:         REDIS_COOKIE_TTL,
+		ttlUserDataRed:       REDIS_USER_DATA_TTL,
+		ttlPostDataRed:       REDIS_POST_DATA_TTL,
+		ttlChannelDataRed:    REDIS_CHANNEL_DATA_TTL,
+		dbConn:               db_conn}
 
 	handler := AppHandler{db_conn: dataManager}
 

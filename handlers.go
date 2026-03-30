@@ -54,7 +54,7 @@ func (h *AppHandler) handleSessionId(c *gin.Context) string {
 	}
 
 	if userUuid == "" {
-		c.Redirect(http.StatusFound, "/")
+		c.Redirect(http.StatusFound, "/login")
 		return ""
 	}
 
@@ -190,26 +190,9 @@ func (h *AppHandler) getForgotPasswordPage(c *gin.Context) {
 }
 
 func (h *AppHandler) getMyAccountPage(c *gin.Context) {
-	userCookieUuid, err := c.Cookie("session_id")
-
-	if errors.Is(err, http.ErrNoCookie) {
-		c.Redirect(http.StatusFound, "/login")
-	}
-
-	if err != nil {
-		logger.Error("Failed to get c.Cookie in getMyAccountPage", err)
-		returnInternalServerError(c)
-	}
-
-	userUuid, err := h.db_conn.GetIdByCookie(userCookieUuid)
-
-	if err != nil {
-		returnInternalServerError(c)
-		return
-	}
+	userUuid := h.handleSessionId(c)
 
 	if userUuid == "" {
-		c.Redirect(http.StatusFound, "/login")
 		return
 	}
 
@@ -219,7 +202,6 @@ func (h *AppHandler) getMyAccountPage(c *gin.Context) {
 		returnInternalServerError(c)
 		return
 	}
-
 	c.HTML(http.StatusOK, "my-account.html",
 		gin.H{"css_file": "/css/my-account.css", "User": userData})
 }
@@ -321,11 +303,17 @@ func (h *AppHandler) handleUserDataChange(c *gin.Context) {
 	case "email":
 		newEmail := c.PostForm("email")
 
-		err = h.db_conn.ChangeEmail(userUuid, newEmail)
+		success, err := h.db_conn.ChangeEmail(userUuid, newEmail)
 
 		if err != nil {
 			returnInternalServerError(c)
 			return
+		}
+
+		if !success {
+			c.HTML(http.StatusOK, "my-account.html", gin.H{"css_file": "/css/my-account.css",
+				"emailError": "Такая почта уже существует.",
+				"User":       userMainData})
 		}
 
 		userMainData.Email = newEmail
@@ -339,5 +327,56 @@ func (h *AppHandler) handleUserDataChange(c *gin.Context) {
 }
 
 func (h *AppHandler) getSettingsPage(c *gin.Context) {
+	userUuid := h.handleSessionId(c)
 
+	userData, err := h.db_conn.GetFullIdUserData(userUuid)
+
+	if err != nil {
+		returnInternalServerError(c)
+		return
+	}
+
+	tgChannelData, err := h.db_conn.GetChannelData(userData.ChannelId)
+
+	if err != nil {
+		returnInternalServerError(c)
+		return
+	}
+
+	if tgChannelData.Id == 0 {
+		c.HTML(http.StatusOK, "settings.html", gin.H{"css_file": "/css/settings.css"})
+		return
+	}
+
+	c.HTML(http.StatusOK, "settings.html", gin.H{"css_file": "/css/settings.css", "channelNmae": tgChannelData.Name})
+	return
+
+}
+
+func (h *AppHandler) handleUserSettingsPage(c *gin.Context) {
+	userUuid := h.handleSessionId(c)
+
+	userData, err := h.db_conn.GetFullIdUserData(userUuid)
+
+	if err != nil {
+		returnInternalServerError(c)
+		return
+	}
+
+	newChannelLink := c.PostForm("newChannel")
+
+	success, err := h.db_conn.ChangeOrAddTgChannel(userData.ChannelId, newChannelLink, userUuid)
+
+	if err != nil {
+		returnInternalServerError(c)
+		return
+	}
+
+	if !success {
+		c.HTML(http.StatusOK, "settings.html", gin.H{"css_file": "/css/settings.css", "changeTgError": "Введенного Вами Telergam канала не существует."})
+		return
+	} else {
+		c.HTML(http.StatusOK, "settings.html", gin.H{"css_file": "/css/settings.css", "successMessage": "Telegram канал успешно изменен!"})
+		return
+	}
 }

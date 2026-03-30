@@ -9,10 +9,17 @@
         <h3 class="successMessage">{{ .successMessage }}</h3>
         {{ end }}
         <div class="card">
+            {{ if .channelName }}
             <p class="personalDataLabel">Ваше отслеживаемый Telegram канал:</p>
-            <p class="personalData">{{ .channel_name }}</p>
+            <p class="personalData">{{ .channelName }}</p>
+            {{ else }}
+            <p class="personalDataLabel">Вы не отслеживаете Telegram канал. Самое время начать!</p>
+            {{ end }}
         </div>
         <div class="card">
+            {{ if .changeTgError }}
+            <h3 class="">{{ .changeTgError }}</h3>
+            {{ end }}
             <form class="changeTgChannelForm" action="/settings" method="POST">
                 <label for="newChannel">Введите новый Telegram канал</label>
                 <input type="text" Id="newChannel" name="newChannel" required pattern="(@|t.me/)[A-Z-a-z0-9]+"/>
