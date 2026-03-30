@@ -1,0 +1,32 @@
+{{ template "head" . }}
+
+<body>
+{{ template "header" . }}
+<main>
+  <div class="card">
+    <h2 class="title">Регистрация</h2>
+    <div class="registerBody">
+      {{ if .errorMessage }}
+      <p class="errorMessage">{{ .errorMessage }}</p>
+      {{ end }}
+      <form action="/create-account" method="post">
+        <label for="name">Имя</label>
+        <input type="text" name="name" Id="name" required>
+        <label for="surname">Фамилия</label>
+        <input type="text" name="surname" Id="surname" required>
+        <label for="username">Логин</label>
+        <input type="text" name="username" Id="username" required>
+        <label for="email">Почта</label>
+        <input type="text" name="email" Id="email" required>
+        <label for="password">Пароль</label>
+        <input type="password" name="password" Id="password" required pattern="[A-Z-a-z0-9]+" minlength="8">
+        <label for="password_confirm">Повторите пароль</label>
+        <input type="password" name="password_confirm" Id="password_confirm" required pattern="[A-Z-a-z0-9]+" minlength="8">
+        <button type="submit">Зарегистрироваться</button>
+      </form>
+    </div>
+  </div>
+</main>
+{{ template "footer" . }}
+</body>
+</html>

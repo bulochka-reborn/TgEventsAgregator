@@ -1,0 +1,49 @@
+{{ template "head" . }}
+
+<body>
+    {{ template "header" . }}
+    <main class="my-account">
+        <div class="article">
+            <h1 class="title">Добро пожаловать, {{ .User.Nickname }}</h1>
+            {{ if .successMessage }}
+            <h3 class="successMessage">{{ .successMessage }}</h3>
+            {{ end }}
+            <div class="card">
+                <p class="personalDataLabel">Ваше имя:</p>
+                <p class="personalData">{{ .User.FirstName }}</p>
+                <p class="personalDataLabel">Ваша фамилия:</p>
+                <p class="personalData">{{ .User.SecondName }}</p>
+                <p class="personalDataLabel">Ваша почта:</p>
+                <p class="personalData">{{ .User.Email }}</p>
+                <a class="linkButton" href="/logout">Выйти из аккаунта</a>
+            </div>
+            <div class="card">
+                {{ if .passwordError }}
+                <p>{{ .passwordError }}</p>
+                {{ end }}
+                <form class="resetForm" action="/my-account" method="POST">
+                    <input type="hidden" name="operation" value="password">
+                    <label for="currentPassword">Текущий пароль</label>
+                    <input type="password" Id="currentPassword" name="currentPassword" required pattern="[A-Z-a-z0-9]+" minlength="8"/>
+                    <label for="newPassword">Новый пароль</label>
+                    <input type="password" Id="newPassword" name="newPassword" required pattern="[A-Z-a-z0-9]+" minlength="8"/>
+                    <label for="confirmPassword">Повторите пароль</label>
+                    <input type="password" Id="confirmPassword" name="confirmPassword" required pattern="[A-Z-a-z0-9]+" minlength="8"/>
+                    <button type="submit">Сменить пароль</button>
+                </form>
+            </div>
+            <div class="card">
+                {{ if .emailError }}
+                <p>{{ .emailError }}</p>
+                {{ end }}
+                <form class="resetForm" action="/my-account" method="POST">
+                    <input type="hidden" name="operation" value="email">
+                    <label for="email">Новая почта</label>
+                    <input Id="email" name="email" placeholder="example@email.com" type="email"/>
+                    <button type="submit">Сменить почту</button>
+                </form>
+            </div>
+        </div>
+    </main>
+    {{ template "footer" . }}
+</body>

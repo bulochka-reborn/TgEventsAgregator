@@ -1,0 +1,26 @@
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    padding: 1vh;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 50px;
+    background-color: white;
+}
+
+header a {
+    color: Black;
+    text-decoration: none;
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin: 12px;
+}
+
+nav a {
+    color: Black;
+    text-decoration: none;
+    margin: 12px;
+}

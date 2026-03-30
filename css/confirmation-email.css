@@ -1,0 +1,13 @@
+@import "base/base.css";
+@import "components/header.css";
+@import "components/footer.css";
+
+.card {
+    width: 35vw;
+    min-width: 350px;
+}
+
+
+.notificationBody {
+    border-top: thin solid var(--separators-color);
+}

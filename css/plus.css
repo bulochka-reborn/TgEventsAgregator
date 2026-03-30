@@ -1,0 +1,12 @@
+@import "base/base.css";
+@import "base/slogan.css";
+@import "components/header.css";
+@import "components/footer.css";
+
+
+.linkButton {
+    display: block;
+    margin: 5vh auto;
+    max-width: 250px;
+    background-color: var(--pro-gold);
+}

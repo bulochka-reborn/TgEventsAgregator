@@ -1,0 +1,12 @@
+.slogan {
+    width: 90vw;
+    height: 75vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #E8E8ED;
+    font-size: 2.5rem;
+    font-weight: 650;
+    padding: 5vw;
+}

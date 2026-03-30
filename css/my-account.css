@@ -1,0 +1,23 @@
+@import "base/base.css";
+@import "components/header.css";
+@import "components/footer.css";
+
+
+.card {
+    width: 85vw;
+    margin: 10px auto;
+}
+
+.personalDataLabel {
+    margin-bottom: -10px;
+    font-size: 1.05rem;
+}
+.personalData {
+    display: block;
+    text-align: left;
+    background-color: var(--separators-color);
+    border: 2px transparent;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 1.05rem;
+}

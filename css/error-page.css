@@ -1,0 +1,8 @@
+@import "base/base.css";
+@import "base/slogan.css";
+@import "components/header.css";
+@import "components/footer.css";
+
+.subslogan {
+    font-size: 1.5rem;
+}

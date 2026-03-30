@@ -1,0 +1,63 @@
+@import "base/base.css";
+@import "components/header.css";
+@import "components/footer.css";
+
+.searchCommentary {
+    display: flex;
+    justify-content: space-between;
+}
+
+#settings {
+    display: inline-flex;
+    text-align: right;
+}
+
+.searchButtons {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    margin-left: 5vw;
+    margin-right: 5vw;
+    gap: 1em;
+}
+
+.radio-label {
+    background-color: var(--input-background);
+    border: 2.5px dotted;
+    justify-content: center;
+    align-items: center;
+    width: 8em;
+    text-align: center;
+    max-width: 8em;
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 10px;
+}
+
+.radio-label:has(input:checked) {
+    border: solid
+}
+
+.radio-label > input {
+    display: none;
+}
+
+#music-label {
+    border-color: var(--radio-color-1);
+}
+
+#art-label {
+    border-color: var(--radio-color-2);
+}
+
+#party-label {
+    border-color: var(--radio-color-3);
+}
+
+#lectures-label {
+    border-color: var(--radio-color-4);
+}
+
+
+
+

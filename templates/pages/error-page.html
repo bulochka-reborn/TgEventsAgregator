@@ -1,0 +1,13 @@
+{{ template "head" . }}
+
+<body>
+{{ template "header" . }}
+<main>
+  <div class="slogan">
+    <p>{{ .error }}</p>
+    <p class="subslogan">{{ .comment }}</p>
+  </div>
+</main>
+{{ template "footer" . }}
+</body>
+</html>

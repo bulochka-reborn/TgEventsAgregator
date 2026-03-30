@@ -1,0 +1,27 @@
+{{ template "head" . }}
+
+<body>
+    {{ template "header" . }}
+    <main>
+        <div class="card">
+            <h2 class="title">Войдите в свой аккаунт</h2>
+            <div class="authBody">
+                {{ if .errorMessage }}
+                <p class="errorMessage">{{ .errorMessage }}</p>
+                {{ end }}
+                <form action="/login" method="post">
+                    <label for="username">Логин</label>
+                    <input type="text" name="username" Id="username">
+                    <label for="password">Пароль</label>
+                    <input type="password" name="password" Id="password">
+                    <button type="submit">Войти</button>
+                    <a href="/forgot-password">Забыли пароль?</a>
+                </form>
+            </div>
+                <label for="create-account">Нет аккаунта?</label>
+                <a class="linkButton" href="/create-account" Id="create-account">Создать аккаунт</a>
+        </div>
+    </main>
+    {{ template "footer" . }}
+</body>
+</html>

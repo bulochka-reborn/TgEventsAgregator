@@ -1,0 +1,24 @@
+@import "base/base.css";
+@import "components/header.css";
+@import "components/footer.css";
+
+.card {
+    width: 30vw;
+    min-width: 350px;
+}
+
+
+.authBody a {
+    text-decoration: none;
+    color: #8860D0;
+    display: inline-block;
+    padding-bottom: 1.5vh;
+    margin-bottom: 1.5vh;
+    border-bottom: thin solid var(--separators-color);
+}
+
+form {
+    border-top: thin solid var(--separators-color);
+    padding-top: 1.5vh;
+}
+

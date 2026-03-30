@@ -1,0 +1,10 @@
+footer {
+    display: flex;
+    flex-direction: row;
+    background-color: white;
+    width: 98vw;
+    height: 15vh;
+    align-items: end;
+    justify-content: left;
+    padding: 1vh;
+}

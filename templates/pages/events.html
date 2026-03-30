@@ -1,0 +1,41 @@
+{{ template "head" . }}
+
+<body>
+    {{ template "header" . }}
+    <main>
+        <h1 class="title">Ваши события</h1>
+        <div class="article">
+            <div class="card">
+                <div class="search">
+                    <form action="/events" method="POST">
+                        <div class="searchCommentary">
+                            <label for="searchQuery">Введите поисковый запрос</label>
+                            <a Id="settings" href="/settings">Настроить поиск</a>
+                        </div>
+                        <input type="text" name="searchQuery" Id="searchQuery" placeholder="Например: лепка">
+                        <div class="searchButtons">
+                            <label for="music" class="radio-label" Id="music-label">
+                                Музыка
+                                <input type="checkbox" name="eventType" value="music" Id="music">
+                            </label>
+                            <label for="art" class="radio-label" Id="art-label">
+                                Искусство
+                                <input type="checkbox" name="eventType" value="art" Id="art">
+                            </label>
+                            <label for="party" class="radio-label" Id="party-label">
+                                Вечеринки
+                                <input type="checkbox" name="eventType" value="party" Id="party">
+                            </label>
+                            <label for="lectures" class="radio-label" Id="lectures-label">
+                                Лекции
+                                <input type="checkbox" name="eventType" value="lecture" Id="lectures">
+                            </label>
+                            <button type="submit">Поиск</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+    {{ template "footer" . }}
+</body>

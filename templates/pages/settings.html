@@ -1,0 +1,26 @@
+{{ template "head" . }}
+
+<body>
+{{ template "header" . }}
+<main class="my-account">
+    <div class="article">
+        <h1 class="title">Настройки</h1>
+        {{ if .successMessage }}
+        <h3 class="successMessage">{{ .successMessage }}</h3>
+        {{ end }}
+        <div class="card">
+            <p class="personalDataLabel">Ваше отслеживаемый Telegram канал:</p>
+            <p class="personalData">{{ .channel_name }}</p>
+        </div>
+        <div class="card">
+            <form class="changeTgChannelForm" action="/settings" method="POST">
+                <label for="newChannel">Введите новый Telegram канал</label>
+                <input type="text" Id="newChannel" name="newChannel" required pattern="(@|t.me/)[A-Z-a-z0-9]+"/>
+                <button type="submit">Изменить отслеживаемый Telegram канал</button>
+            </form>
+        </div>
+        </div>
+    </div>
+</main>
+{{ template "footer" . }}
+</body>
